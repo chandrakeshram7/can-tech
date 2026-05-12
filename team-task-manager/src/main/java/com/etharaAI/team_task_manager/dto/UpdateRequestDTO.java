@@ -13,7 +13,7 @@ public class UpdateRequestDTO {
 
     private String email;
 
-    private Project project;
+    private Long projectId;
 
-    private List<Task> tasks;
+    private List<Long> taskIds;
 }

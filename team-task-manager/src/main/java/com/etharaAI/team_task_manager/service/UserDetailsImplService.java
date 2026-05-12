@@ -2,9 +2,14 @@ package com.etharaAI.team_task_manager.service;
 
 import com.etharaAI.team_task_manager.dto.UpdateRequestDTO;
 import com.etharaAI.team_task_manager.dto.UserDTO;
+import com.etharaAI.team_task_manager.entity.Project;
+import com.etharaAI.team_task_manager.entity.Task;
 import com.etharaAI.team_task_manager.entity.Users;
 import com.etharaAI.team_task_manager.enums.Role;
 import com.etharaAI.team_task_manager.exception.AccessDeniedException2;
+import com.etharaAI.team_task_manager.exception.ProjectNotFoundException;
+import com.etharaAI.team_task_manager.repository.ProjectRepository;
+import com.etharaAI.team_task_manager.repository.TaskRepository;
 import com.etharaAI.team_task_manager.repository.UsersRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +20,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,6 +30,9 @@ import java.util.stream.Collectors;
 public class UserDetailsImplService implements UserDetailsService {
 
     private final UsersRepository usersRepository;
+    private final ProjectRepository projectRepository;
+    private final TaskRepository taskRepository;
+
     private final ModelMapper modelMapper;
 
     @Override
@@ -47,12 +56,25 @@ public class UserDetailsImplService implements UserDetailsService {
             user.setEmail(updateRequestDTO.getEmail());
         }
 
-        if(updateRequestDTO.getProject()!=null){
-            user.setProject(updateRequestDTO.getProject());
+        if(updateRequestDTO.getProjectId()!=null){
+            Project project = projectRepository.findById(updateRequestDTO.getProjectId()).orElseThrow(() -> new ProjectNotFoundException("Project with id "+ updateRequestDTO.getProjectId()+" does not exists"));
+            if(user.getProject() != null){
+                user.getProject().getMembers().remove(user);
+                user.getTasks().clear();
+            }
+            user.setProject(project);
+            project.getMembers().add(user);
         }
 
-        if(updateRequestDTO.getTasks() != null){
-            user.setTasks(updateRequestDTO.getTasks());
+        if(updateRequestDTO.getTaskIds() != null){
+            List<Task> tasks = taskRepository.findAllById(updateRequestDTO.getTaskIds());
+            for(Task task : new ArrayList<>(user.getTasks())){
+                task.setAssignedMember(null);
+            }
+            for(Task task : tasks){
+                task.setAssignedMember(user);
+            }
+            user.setTasks(tasks);
         }
 
         if(updateRequestDTO.getUsername()!=null){

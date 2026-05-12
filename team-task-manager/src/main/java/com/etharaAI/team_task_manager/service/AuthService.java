@@ -3,12 +3,17 @@ package com.etharaAI.team_task_manager.service;
 import com.etharaAI.team_task_manager.dto.LoginRequestDTO;
 import com.etharaAI.team_task_manager.dto.LoginResponseDTO;
 import com.etharaAI.team_task_manager.dto.SignupDTO;
+import com.etharaAI.team_task_manager.entity.Project;
 import com.etharaAI.team_task_manager.entity.Users;
+import com.etharaAI.team_task_manager.exception.ProjectNotFoundException;
 import com.etharaAI.team_task_manager.exception.UserAlreadyExistsException;
+import com.etharaAI.team_task_manager.repository.ProjectRepository;
+import com.etharaAI.team_task_manager.repository.TaskRepository;
 import com.etharaAI.team_task_manager.repository.UsersRepository;
 import com.etharaAI.team_task_manager.utils.JwtUtils;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -23,6 +28,8 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private final UsersRepository usersRepository;
+    private final ProjectRepository projectRepository;
+    private final TaskRepository taskRepository;
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
@@ -30,6 +37,7 @@ public class AuthService {
     private final SessionService sessionService;
 
     //1.Signup
+    @Transactional
     public Long signUp(SignupDTO signupDTO){
 
         String userEmail = signupDTO.getEmail();
@@ -39,11 +47,15 @@ public class AuthService {
             throw new UserAlreadyExistsException("User with email id "+ userEmail+" alreaady exists");
         }
 
-        Users newUser = modelMapper.map(signupDTO, Users.class);
+        user = new Users();
 
-        newUser.setPassword(passwordEncoder.encode(signupDTO.getPassword()));
 
-        return usersRepository.save(newUser).getId();
+        user.setProject(null);
+        user.setUsername(signupDTO.getUsername());
+        user.setEmail(signupDTO.getEmail());
+        user.setPassword(passwordEncoder.encode(signupDTO.getPassword()));
+
+        return usersRepository.save(user).getId();
     }
 
 

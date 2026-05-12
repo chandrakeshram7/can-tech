@@ -22,9 +22,5 @@ public class SignupDTO {
 
     private String password;
 
-    private Project project;
 
-    private List<Task> tasks;
-
-    private LocalDateTime createdAt;
 }

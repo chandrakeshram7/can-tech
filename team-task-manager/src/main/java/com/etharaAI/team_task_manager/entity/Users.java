@@ -3,18 +3,24 @@ package com.etharaAI.team_task_manager.entity;
 import com.etharaAI.team_task_manager.enums.Role;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
 @Entity
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString(exclude = {"project", "tasks"})
+@EqualsAndHashCode(exclude = {"project", "tasks"})
 public class Users implements UserDetails {
 
     @Id
@@ -37,7 +43,7 @@ public class Users implements UserDetails {
     private Project project;
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "assignedMember")
-    private List<Task> tasks;
+    private List<Task> tasks = new ArrayList<>();
 
     @CreationTimestamp
     private LocalDateTime createdAt;

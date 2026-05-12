@@ -16,7 +16,7 @@ public class ProjectCreationDTO {
 
     private BigDecimal cost;
 
-    private List<Users> members;
+    private List<Long> memberIds;
 
     private String manager;
 

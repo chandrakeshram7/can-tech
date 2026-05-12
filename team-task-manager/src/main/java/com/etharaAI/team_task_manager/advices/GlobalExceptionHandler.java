@@ -1,9 +1,6 @@
 package com.etharaAI.team_task_manager.advices;
 
-import com.etharaAI.team_task_manager.exception.AccessDeniedException2;
-import com.etharaAI.team_task_manager.exception.UnAuthorisedException;
-import com.etharaAI.team_task_manager.exception.UserAlreadyExistsException;
-import com.etharaAI.team_task_manager.exception.UserNotFoundException;
+import com.etharaAI.team_task_manager.exception.*;
 import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +49,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<APIResponse<?>> handleAuthException(AuthenticationException ex) {
         APIError apiError = APIError.builder().message(ex.getMessage()).status(HttpStatus.UNAUTHORIZED).build();
         return new ResponseEntity<>(new APIResponse<>(apiError), HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(ProjectNotFoundException.class)
+    public ResponseEntity<APIResponse<?>> handleProjectNotFoundException(ProjectNotFoundException ex){
+        return new ResponseEntity<>(new APIResponse<>(APIError.builder().message(ex.getMessage()).status(HttpStatus.NOT_FOUND).build()), HttpStatus.NOT_FOUND);
     }
 
 }
