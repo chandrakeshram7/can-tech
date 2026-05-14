@@ -20,8 +20,8 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString(exclude = {"members", "tasks", "manager"})
-@EqualsAndHashCode(exclude = {"members", "tasks", "manager"})
+@ToString(exclude = {"members", "tickets", "manager"})
+@EqualsAndHashCode(exclude = {"members", "tickets", "manager"})
 public class Project {
 
     @Id
@@ -34,7 +34,7 @@ public class Project {
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "project")
     @JsonIgnore
-    private List<Task> tasks = new ArrayList<>();
+    private List<Ticket> tickets = new ArrayList<>();
 
     @JsonIgnore
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "project")

@@ -1,7 +1,6 @@
 package com.etharaAI.team_task_manager.dto;
 
 import com.etharaAI.team_task_manager.entity.Project;
-import com.etharaAI.team_task_manager.entity.Task;
 import com.etharaAI.team_task_manager.enums.Role;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;

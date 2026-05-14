@@ -46,6 +46,7 @@ public class SecurityFilterChainConfig {
                         .requestMatchers("/users/make-manager/**").hasRole("ADMIN")
                         .requestMatchers("/projects/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/projects/get/**").hasAnyRole("MEMBER", "MANAGER", "ADMIN")
+                        .requestMatchers("/mail/**").hasAnyRole("MEMBER", "MANAGER", "ADMIN")
                         .anyRequest().authenticated()
                 )
 

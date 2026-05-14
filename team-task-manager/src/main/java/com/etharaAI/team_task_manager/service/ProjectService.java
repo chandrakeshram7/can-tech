@@ -4,12 +4,12 @@ import com.etharaAI.team_task_manager.dto.MemberDTO;
 import com.etharaAI.team_task_manager.dto.ProjectCreationDTO;
 import com.etharaAI.team_task_manager.dto.ProjectDTO;
 import com.etharaAI.team_task_manager.entity.Project;
-import com.etharaAI.team_task_manager.entity.Task;
+import com.etharaAI.team_task_manager.entity.Ticket;
 import com.etharaAI.team_task_manager.entity.Users;
 import com.etharaAI.team_task_manager.exception.InvalidManagerAssignmentException;
 import com.etharaAI.team_task_manager.exception.ProjectNotFoundException;
 import com.etharaAI.team_task_manager.repository.ProjectRepository;
-import com.etharaAI.team_task_manager.repository.TaskRepository;
+import com.etharaAI.team_task_manager.repository.TicketRepository;
 import com.etharaAI.team_task_manager.repository.UsersRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +30,7 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final ModelMapper modelMapper;
     private final UsersRepository usersRepository;
-    private final TaskRepository taskRepository;
+    private final TicketRepository ticketRepository;
 
     //1.Create a project
     @Transactional
@@ -71,16 +71,16 @@ public class ProjectService {
         List<Users> members = usersRepository.findByProject(project);
         for(Users member : members){
             member.setProject(null);
-            member.getTasks().clear();
+            member.getTickets().clear();
         }
 
-        List<Task> tasks = taskRepository.findByProject(project);
+        List<Ticket> tickets = ticketRepository.findByProject(project);
 
-        for(Task task : tasks){
-            task.setAssignedMember(null);
+        for(Ticket ticket : tickets){
+            ticket.setAssignedMember(null);
         }
 
-        taskRepository.deleteAll(tasks);
+        ticketRepository.deleteAll(tickets);
 
         projectRepository.delete(project);
 
@@ -128,7 +128,7 @@ public class ProjectService {
 
         for (Users member : members) {
             member.setProject(null);
-            member.getTasks().clear();
+            member.getTickets().clear();
         }
 
         project.getMembers().removeAll(members);

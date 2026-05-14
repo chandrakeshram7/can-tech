@@ -3,13 +3,13 @@ package com.etharaAI.team_task_manager.service;
 import com.etharaAI.team_task_manager.dto.UpdateRequestDTO;
 import com.etharaAI.team_task_manager.dto.UserDTO;
 import com.etharaAI.team_task_manager.entity.Project;
-import com.etharaAI.team_task_manager.entity.Task;
+import com.etharaAI.team_task_manager.entity.Ticket;
 import com.etharaAI.team_task_manager.entity.Users;
 import com.etharaAI.team_task_manager.enums.Role;
 import com.etharaAI.team_task_manager.exception.AccessDeniedException2;
 import com.etharaAI.team_task_manager.exception.ProjectNotFoundException;
 import com.etharaAI.team_task_manager.repository.ProjectRepository;
-import com.etharaAI.team_task_manager.repository.TaskRepository;
+import com.etharaAI.team_task_manager.repository.TicketRepository;
 import com.etharaAI.team_task_manager.repository.UsersRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +30,8 @@ import java.util.stream.Collectors;
 public class UserDetailsImplService implements UserDetailsService {
 
     private final UsersRepository usersRepository;
+    private final TicketRepository ticketRepository;
     private final ProjectRepository projectRepository;
-    private final TaskRepository taskRepository;
 
     private final ModelMapper modelMapper;
 
@@ -60,21 +60,21 @@ public class UserDetailsImplService implements UserDetailsService {
             Project project = projectRepository.findById(updateRequestDTO.getProjectId()).orElseThrow(() -> new ProjectNotFoundException("Project with id "+ updateRequestDTO.getProjectId()+" does not exists"));
             if(user.getProject() != null){
                 user.getProject().getMembers().remove(user);
-                user.getTasks().clear();
+                user.getTickets().clear();
             }
             user.setProject(project);
             project.getMembers().add(user);
         }
 
-        if(updateRequestDTO.getTaskIds() != null){
-            List<Task> tasks = taskRepository.findAllById(updateRequestDTO.getTaskIds());
-            for(Task task : new ArrayList<>(user.getTasks())){
-                task.setAssignedMember(null);
+        if(updateRequestDTO.getTicketIds() != null){
+            List<Ticket> tickets = ticketRepository.findAllById(updateRequestDTO.getTicketIds());
+            for(Ticket ticket : new ArrayList<>(user.getTickets())){
+                ticket.setAssignedMember(null);
             }
-            for(Task task : tasks){
-                task.setAssignedMember(user);
+            for(Ticket ticket : tickets){
+                ticket.setAssignedMember(user);
             }
-            user.setTasks(tasks);
+            user.setTickets(tickets);
         }
 
         if(updateRequestDTO.getUsername()!=null){

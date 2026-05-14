@@ -1,7 +1,6 @@
 package com.etharaAI.team_task_manager.dto;
 
 import com.etharaAI.team_task_manager.entity.Project;
-import com.etharaAI.team_task_manager.entity.Task;
 import com.etharaAI.team_task_manager.enums.Role;
 import lombok.Data;
 
@@ -15,5 +14,5 @@ public class UpdateRequestDTO {
 
     private Long projectId;
 
-    private List<Long> taskIds;
+    private List<Long> ticketIds;
 }

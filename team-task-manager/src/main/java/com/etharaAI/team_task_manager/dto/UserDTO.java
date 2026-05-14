@@ -1,7 +1,7 @@
 package com.etharaAI.team_task_manager.dto;
 
 import com.etharaAI.team_task_manager.entity.Project;
-import com.etharaAI.team_task_manager.entity.Task;
+import com.etharaAI.team_task_manager.entity.Ticket;
 import com.etharaAI.team_task_manager.enums.Role;
 import lombok.Data;
 
@@ -20,7 +20,7 @@ public class UserDTO {
 
     private Project project;
 
-    private List<Task> tasks;
+    private List<Ticket> tickets;
 
     private LocalDateTime createdAt;
 }

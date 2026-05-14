@@ -8,7 +8,6 @@ import com.etharaAI.team_task_manager.entity.Users;
 import com.etharaAI.team_task_manager.exception.ProjectNotFoundException;
 import com.etharaAI.team_task_manager.exception.UserAlreadyExistsException;
 import com.etharaAI.team_task_manager.repository.ProjectRepository;
-import com.etharaAI.team_task_manager.repository.TaskRepository;
 import com.etharaAI.team_task_manager.repository.UsersRepository;
 import com.etharaAI.team_task_manager.utils.JwtUtils;
 import jakarta.servlet.http.Cookie;
@@ -29,7 +28,6 @@ public class AuthService {
 
     private final UsersRepository usersRepository;
     private final ProjectRepository projectRepository;
-    private final TaskRepository taskRepository;
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;

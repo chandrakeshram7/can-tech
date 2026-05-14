@@ -11,5 +11,4 @@ public class MemberDTO {
 
     private Role role;
 
-
 }

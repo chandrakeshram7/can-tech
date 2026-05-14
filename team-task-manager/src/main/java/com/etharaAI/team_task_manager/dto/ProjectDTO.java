@@ -1,6 +1,6 @@
 package com.etharaAI.team_task_manager.dto;
 
-import com.etharaAI.team_task_manager.entity.Task;
+import com.etharaAI.team_task_manager.entity.Ticket;
 import com.etharaAI.team_task_manager.entity.Users;
 import com.etharaAI.team_task_manager.enums.ProjectStatus;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -25,7 +25,7 @@ public class ProjectDTO {
 
     private BigDecimal cost;
 
-    private List<Task> tasks;
+    private List<Ticket> tickets;
 
     private List<MemberDTO> members;
 
