@@ -2,6 +2,7 @@ package com.etharaAI.team_task_manager.repository;
 
 import com.etharaAI.team_task_manager.entity.Project;
 import com.etharaAI.team_task_manager.entity.Ticket;
+import com.etharaAI.team_task_manager.enums.TicketStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -17,4 +18,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     Optional<Ticket> findByLastMessageId(String messageId);
 
     List<Ticket> findByProject(Project project);
+
+    List<Ticket> findByTicketStatus(TicketStatus ticketStatus);
+
 }

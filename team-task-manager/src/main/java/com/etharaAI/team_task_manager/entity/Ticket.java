@@ -45,4 +45,10 @@ public class Ticket {
     @JoinColumn(name = "users_id")
     private Users assignedMember;
 
+    private String resolution;
+
+    private LocalDateTime resolvedAt;
+
+    private String resolvedBy;
+
 }

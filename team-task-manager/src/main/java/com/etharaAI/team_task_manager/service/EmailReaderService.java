@@ -146,6 +146,7 @@ public class EmailReaderService {
     private void appendConversation(Ticket ticket, String sender, String body, String messageId, String inReplyTo){
         saveConversation(ticket, sender, body, messageId, inReplyTo, "INCOMING");
         ticket.setLastMessageId(messageId);
+        ticket.setTicketStatus(TicketStatus.RE_OPENED);
         ticketRepository.save(ticket);
     }
 
@@ -159,42 +160,6 @@ public class EmailReaderService {
         conversation.setCreatedAt(LocalDateTime.now());
         ticketConversationRepository.save(conversation);
 
-    }
-
-    private String extractText(Part part)
-            throws Exception {
-
-        if(part.isMimeType("text/plain")) {
-
-            return part
-                    .getContent()
-                    .toString();
-        }
-
-        if(part.isMimeType("multipart/*")) {
-
-            Multipart multipart =
-                    (Multipart) part.getContent();
-
-            for(int i = 0;
-                i < multipart.getCount();
-                i++) {
-
-                BodyPart bodyPart =
-                        multipart.getBodyPart(i);
-
-                if(bodyPart.isMimeType(
-                        "text/plain"
-                )) {
-
-                    return bodyPart
-                            .getContent()
-                            .toString();
-                }
-            }
-        }
-
-        return "";
     }
 
     private void readSentEmails(Store store) {
@@ -295,5 +260,68 @@ public class EmailReaderService {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private String extractText(Part part)
+            throws Exception {
+
+        // =========================
+        // PLAIN TEXT
+        // =========================
+
+        if (part.isMimeType("text/plain")) {
+
+            Object content = part.getContent();
+
+            return content != null
+                    ? content.toString()
+                    : "";
+        }
+
+        // =========================
+        // HTML TEXT
+        // =========================
+
+        if (part.isMimeType("text/html")) {
+
+            String html =
+                    (String) part.getContent();
+
+            // REMOVE HTML TAGS
+            return html.replaceAll(
+                    "<[^>]*>",
+                    ""
+            );
+        }
+
+        // =========================
+        // MULTIPART
+        // =========================
+
+        if (part.isMimeType("multipart/*")) {
+
+            Multipart multipart =
+                    (Multipart) part.getContent();
+
+            for (int i = 0;
+                 i < multipart.getCount();
+                 i++) {
+
+                BodyPart bodyPart =
+                        multipart.getBodyPart(i);
+
+                // RECURSIVE CALL
+                String text =
+                        extractText(bodyPart);
+
+                if (text != null &&
+                        !text.isBlank()) {
+
+                    return text;
+                }
+            }
+        }
+
+        return "";
     }
 }

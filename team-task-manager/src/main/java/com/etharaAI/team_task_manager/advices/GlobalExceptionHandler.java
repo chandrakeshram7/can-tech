@@ -2,8 +2,11 @@ package com.etharaAI.team_task_manager.advices;
 
 import com.etharaAI.team_task_manager.exception.*;
 import io.jsonwebtoken.JwtException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.MessagingException;
+import org.springframework.messaging.converter.MessageConversionException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -55,5 +58,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<APIResponse<?>> handleProjectNotFoundException(ProjectNotFoundException ex){
         return new ResponseEntity<>(new APIResponse<>(APIError.builder().message(ex.getMessage()).status(HttpStatus.NOT_FOUND).build()), HttpStatus.NOT_FOUND);
     }
+
+    @ExceptionHandler(MessagingException.class)
+    public ResponseEntity<APIResponse<?>> handleMessagingException(MessagingException ex){
+        return new ResponseEntity<>(new APIResponse<>(APIError.builder().message(ex.getMessage()).status(HttpStatus.INTERNAL_SERVER_ERROR).build()), HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<APIResponse<?>> handleDataAccessException(DataAccessException ex){
+        return new ResponseEntity<>(new APIResponse<>(APIError.builder().message(ex.getMessage()).status(HttpStatus.EXPECTATION_FAILED).build()), HttpStatus.EXPECTATION_FAILED);
+    }
+
+    @ExceptionHandler(InvalidManagerAssignmentException.class)
+    public ResponseEntity<APIResponse<?>> handleInvalidManagerAssignmentException(InvalidManagerAssignmentException ex){
+        return new ResponseEntity<>(new APIResponse<>(APIError.builder().message(ex.getMessage()).status(HttpStatus.BAD_REQUEST).build()), HttpStatus.BAD_REQUEST);
+    }
+
 
 }
