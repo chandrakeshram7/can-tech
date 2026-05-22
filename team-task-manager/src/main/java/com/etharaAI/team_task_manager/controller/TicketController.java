@@ -65,4 +65,19 @@ public class TicketController {
         );
     }
 
+    @PutMapping("/archive/{ticketNumber}")
+    public ResponseEntity<
+            APIResponse<Map<String, String>>
+            > archiveTicket(
+            @PathVariable String ticketNumber
+    ) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        ticketMailService
+                                .archiveTicket(ticketNumber)
+                )
+        );
+    }
+
 }

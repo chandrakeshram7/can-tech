@@ -373,6 +373,33 @@ public class TicketMailService {
     }
 
 
+    @Transactional
+    public Map<String, String> archiveTicket(
+            String ticketNumber
+    ) {
+
+        Ticket ticket =
+                ticketRepository
+                        .findByTicketNumber(ticketNumber)
+                        .orElseThrow(() ->
+                                new TicketNotFoundException(
+                                        "Ticket not found"
+                                )
+                        );
+
+        ticket.setTicketStatus(
+                TicketStatus.ARCHIVED
+        );
+
+        ticketRepository.save(ticket);
+
+        return Map.of(
+                "message",
+                "Ticket archived successfully"
+        );
+    }
+
+
 
 
 
