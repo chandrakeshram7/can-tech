@@ -3,6 +3,7 @@ package com.etharaAI.team_task_manager.controller;
 import com.etharaAI.team_task_manager.advices.APIResponse;
 import com.etharaAI.team_task_manager.dto.UpdateRequestDTO;
 import com.etharaAI.team_task_manager.dto.UserDTO;
+import com.etharaAI.team_task_manager.dto.UserDropdownDTO;
 import com.etharaAI.team_task_manager.service.UserDetailsImplService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,8 +25,8 @@ public class UsersController {
         return new ResponseEntity<>(new APIResponse<>(userService.getUser(id)), HttpStatus.OK);
     }
 
-    @GetMapping("/get")
-    public ResponseEntity<APIResponse<List<UserDTO>>> getAllUsers() {
+    @GetMapping("/getAll")
+    public ResponseEntity<APIResponse<List<UserDropdownDTO>>> getAllUsers() {
         return new ResponseEntity<>(new APIResponse<>(userService.getAllUsers()), HttpStatus.OK);
     }
 

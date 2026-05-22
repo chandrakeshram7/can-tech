@@ -4,7 +4,9 @@ import com.etharaAI.team_task_manager.advices.APIResponse;
 import com.etharaAI.team_task_manager.dto.MemberUpdateDTO;
 import com.etharaAI.team_task_manager.dto.ProjectCreationDTO;
 import com.etharaAI.team_task_manager.dto.ProjectDTO;
+import com.etharaAI.team_task_manager.dto.ProjectDropdownDTO;
 import com.etharaAI.team_task_manager.entity.Users;
+import com.etharaAI.team_task_manager.enums.ProjectStatus;
 import com.etharaAI.team_task_manager.service.ProjectService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +52,7 @@ public class ProjectController {
     }
 
     @GetMapping("/get/status")
-    public ResponseEntity<APIResponse<List<ProjectDTO>>> getAllProjectsByStatus(@RequestParam String value){
+    public ResponseEntity<APIResponse<List<ProjectDTO>>> getAllProjectsByStatus(@RequestParam ProjectStatus value){
         return new ResponseEntity<>(new APIResponse<>(projectService.getProjectByStatus(value)), HttpStatus.OK);
     }
 
@@ -67,6 +69,11 @@ public class ProjectController {
     @GetMapping("/get/name")
     public ResponseEntity<APIResponse<ProjectDTO>> getAllProjectName(@RequestParam String value){
         return new ResponseEntity<>(new APIResponse<>(projectService.getProjectByName(value)), HttpStatus.OK);
+    }
+
+    @GetMapping("/getAll")
+    public ResponseEntity<APIResponse<List<ProjectDropdownDTO>>> getAllProject(){
+        return new ResponseEntity<>(new APIResponse<>(projectService.getAllProjectNames()), HttpStatus.OK);
     }
 
 

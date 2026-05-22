@@ -3,9 +3,11 @@ package com.etharaAI.team_task_manager.service;
 import com.etharaAI.team_task_manager.dto.MemberDTO;
 import com.etharaAI.team_task_manager.dto.ProjectCreationDTO;
 import com.etharaAI.team_task_manager.dto.ProjectDTO;
+import com.etharaAI.team_task_manager.dto.ProjectDropdownDTO;
 import com.etharaAI.team_task_manager.entity.Project;
 import com.etharaAI.team_task_manager.entity.Ticket;
 import com.etharaAI.team_task_manager.entity.Users;
+import com.etharaAI.team_task_manager.enums.ProjectStatus;
 import com.etharaAI.team_task_manager.exception.InvalidManagerAssignmentException;
 import com.etharaAI.team_task_manager.exception.ProjectNotFoundException;
 import com.etharaAI.team_task_manager.repository.ProjectRepository;
@@ -164,13 +166,21 @@ public class ProjectService {
         return projectRepository.findByEndDate(endDate).stream().map(project -> modelMapper.map(project, ProjectDTO.class)).toList();
     }
 
-    public List<ProjectDTO> getProjectByStatus(String projectStatus){
-        return projectRepository.findByProjectStatus(projectStatus).stream().map(project -> modelMapper.map(project, ProjectDTO.class)).toList();
+    public List<ProjectDTO> getProjectByStatus(ProjectStatus projectStatus){
+        return projectRepository.findByProjectStatus(projectStatus.name()).stream().map(project -> modelMapper.map(project, ProjectDTO.class)).toList();
     }
 
     public ProjectDTO getProjectByName(String projectName){
         Project project = projectRepository.findByProjectName(projectName).orElseThrow(() -> new ProjectNotFoundException("Project with name " + projectName + " not found"));
         return modelMapper.map(project, ProjectDTO.class);
+    }
+
+
+    public List<ProjectDropdownDTO> getAllProjectNames(){
+        List<Project> projects = projectRepository.findAll();
+        return projects.stream()
+                .map(project -> new ProjectDropdownDTO(project.getId(), project.getProjectName()))
+                .toList();
     }
 
 

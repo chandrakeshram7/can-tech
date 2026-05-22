@@ -32,7 +32,7 @@ public class AuthController {
         return new ResponseEntity<>(new APIResponse<>(authService.login(loginRequestDTO, response )), HttpStatus.OK);
     }
 
-    @GetMapping("/refresh")
+    @PostMapping("/refresh")
     public ResponseEntity<APIResponse<LoginResponseDTO>> refresh(HttpServletRequest request){
         Cookie []cookies = request.getCookies();
         Cookie cookie = Arrays.stream(cookies).filter(cookie1 -> cookie1.getName().equals("refresh-token")).findFirst().orElseThrow(()-> new CookieTheftException("Refresh cookie not found in the request"));

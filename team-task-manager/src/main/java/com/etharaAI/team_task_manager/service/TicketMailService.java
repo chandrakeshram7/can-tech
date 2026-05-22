@@ -86,79 +86,63 @@ public class TicketMailService {
         return ticketDTO;
     }
 
+
     @Transactional
-    public Map<String, String> assignTicket(TicketAssignmentDTO ticketAssignmentDTO) throws Exception{
-        Users user  = usersRepository.findById(ticketAssignmentDTO.getAssignedMemberId()).orElseThrow(()-> new UsernameNotFoundException("User not found with id "+ ticketAssignmentDTO.getAssignedMemberId()));
-        Project project = projectRepository.findById(ticketAssignmentDTO.getProjectId()).orElseThrow(()-> new ProjectNotFoundException("Project not found with id "+ ticketAssignmentDTO.getProjectId()));
-        Ticket ticket = ticketRepository.findByTicketNumber(ticketAssignmentDTO.getTicketNumber()).orElseThrow(()-> new TicketNotFoundException("Ticket not found with ticket number "+ ticketAssignmentDTO.getTicketNumber()));
+    public Map<String, String> resolveTicket(TicketResolutionDTO dto)
+            throws MessagingException {
 
-        ticket.setAssignedMember(user);
-        ticket.setProject(project);
-        ticket.setTicketStatus(TicketStatus.ASSIGNED);
+        Ticket ticket = ticketRepository.findByTicketNumber(dto.getTicketNumber())
+                .orElseThrow(() ->
+                        new TicketNotFoundException(
+                                "Ticket not found with number " + dto.getTicketNumber()
+                        ));
 
-        user.getTickets().add(ticket);
-        project.getTickets().add(ticket);
+        // VALIDATIONS
+
+        if (ticket.getTicketStatus() == TicketStatus.RESOLVED) {
+            throw new RuntimeException("Ticket already resolved");
+        }
+
+        if (ticket.getAssignedMember() == null) {
+            throw new RuntimeException("Ticket must be assigned before resolution");
+        }
+
+        if (dto.getResolution() == null || dto.getResolution().trim().isEmpty()) {
+            throw new RuntimeException("Resolution cannot be empty");
+        }
+
+        Users loggedInUser =
+                (Users) SecurityContextHolder
+                        .getContext()
+                        .getAuthentication()
+                        .getPrincipal();
+
+        String resolvedBy = loggedInUser.getUsername();
+
+        // UPDATE TICKET
+        ticket.setTicketStatus(TicketStatus.RESOLVED);
+
+        ticket.setResolvedAt(LocalDateTime.now());
+
+        ticket.setResolvedBy(resolvedBy);
+
+        ticket.setResolution(dto.getResolution());
 
         ticketRepository.save(ticket);
-        usersRepository.save(user);
-        projectRepository.save(project);
 
+        // SEND EMAIL
         MimeMessage message = javaMailSender.createMimeMessage();
+
         MimeMessageHelper helper = new MimeMessageHelper(message, true);
 
         helper.setTo(ticket.getCustomerMail());
+
         helper.setSubject(
-                "Re: ["+ ticket.getTicketNumber()+"]" + ticket.getSubject()
+                "Re: [" + ticket.getTicketNumber() + "] " + ticket.getSubject()
         );
 
         String html = """
-        <h3>Ticket Assigned Successfully</h3>
-
-        <p>
-        <b>Ticket Number:</b> %s
-        </p>
-
-        <p>
-        <b>Status:</b> ASSIGNED
-        </p>
-
-        <p>
-        <b>Assigned Member:</b> %s
-        </p>
-        """
-                .formatted(
-                        ticket.getTicketNumber(),
-                        user.getUsername()
-                );
-
-        helper.setText(html, true);
-
-        message.setHeader("In-Reply-To", ticket.getOriginalMessageId());
-        message.setHeader("References", ticket.getOriginalMessageId());
-        javaMailSender.send(message);
-        log.info("TICKET ASSIGNED SUCCESSFULLY");
-
-        return Map.of("ticket-assignment", "successful");
-    }
-
-
-    @Transactional
-    public Map<String, String> resolveTicket(TicketResolutionDTO ticketResolutionDTO) throws MessagingException {
-        Ticket ticket = ticketRepository.findByTicketNumber(ticketResolutionDTO.getTicketNumber()).orElseThrow(()-> new TicketNotFoundException("Ticket not found with number "+ ticketResolutionDTO.getTicketNumber()));
-
-        MimeMessage message = javaMailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true);
-
-        helper.setTo(ticket.getCustomerMail());
-        helper.setSubject(
-                "Re: ["+ ticket.getTicketNumber()+"]" + ticket.getSubject()
-        );
-
-        Users user = (Users)SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        String username = user.getUsername();
-
-        String html = """
-        <h3>Ticket Resolved successfully</h3>
+        <h3>Ticket Resolved Successfully</h3>
 
         <p>
         <b>Ticket Number:</b> %s
@@ -171,37 +155,39 @@ public class TicketMailService {
         <p>
         <b>Assigned Member:</b> %s
         </p>
-        
+
         <p>
         <b>Resolved By:</b> %s
         </p>
-        
+
         <p>
-        <b>Resolution : </b> %s
+        <b>Resolution:</b> %s
         </p>
-        
-        
+
+        <p>
+        Thank you for contacting support.
+        </p>
         """
                 .formatted(
                         ticket.getTicketNumber(),
                         ticket.getAssignedMember().getUsername(),
-                        username,
-                        ticketResolutionDTO.getResolution()
+                        resolvedBy,
+                        dto.getResolution()
                 );
 
         helper.setText(html, true);
 
-        ticket.setTicketStatus(TicketStatus.RESOLVED);
-        ticket.setResolvedAt(LocalDateTime.now());
-        ticket.setResolvedBy(username);
-        ticket.setResolution(ticketResolutionDTO.getResolution());
-        ticketRepository.save(ticket);
         message.setHeader("In-Reply-To", ticket.getOriginalMessageId());
         message.setHeader("References", ticket.getOriginalMessageId());
+
         javaMailSender.send(message);
+
         log.info("TICKET RESOLVED SUCCESSFULLY");
 
-        return Map.of("ticket-resolution", "successful");
+        return Map.of(
+                "message",
+                "Ticket resolved successfully"
+        );
     }
 
 
@@ -230,12 +216,161 @@ public class TicketMailService {
 
     }
 
+    public List<TicketDTO> getAllTickets(){
+
+        List<Ticket> tickets =
+                ticketRepository
+                        .findAllByOrderByCreatedAtDesc();
+
+        return tickets.stream()
+                .map(ticket ->
+                        modelMapper.map(
+                                ticket,
+                                TicketDTO.class
+                        )
+                )
+                .toList();
+    }
 
 
 
 
 
 
+
+
+    @Transactional
+    public Map<String, String> assignTicket(
+            TicketAssignmentDTO dto
+    ) throws Exception {
+
+        Users assignedUser =
+                usersRepository.findById(
+                        dto.getAssignedMemberId()
+                ).orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "User not found"
+                        )
+                );
+
+        Project project =
+                projectRepository.findById(
+                        dto.getProjectId()
+                ).orElseThrow(() ->
+                        new ProjectNotFoundException(
+                                "Project not found"
+                        )
+                );
+
+        Ticket ticket =
+                ticketRepository.findByTicketNumber(
+                        dto.getTicketNumber()
+                ).orElseThrow(() ->
+                        new TicketNotFoundException(
+                                "Ticket not found"
+                        )
+                );
+
+    /*
+        VALIDATION
+     */
+        if (
+                ticket.getTicketStatus()
+                        == TicketStatus.RESOLVED
+        ) {
+
+            throw new RuntimeException(
+                    "Resolved ticket cannot be reassigned"
+            );
+        }
+
+    /*
+        ASSIGN RELATIONS
+     */
+        ticket.setAssignedMember(
+                assignedUser
+        );
+
+        ticket.setProject(
+                project
+        );
+
+        ticket.setTicketStatus(
+                TicketStatus.ASSIGNED
+        );
+
+    /*
+        SAVE
+     */
+        Ticket savedTicket =
+                ticketRepository.save(ticket);
+
+        ticketRepository.flush();
+
+        System.out.println(
+                "TICKET STATUS: " +
+                        savedTicket.getTicketStatus()
+        );
+
+        System.out.println(
+                "ASSIGNED USER: " +
+                        savedTicket
+                                .getAssignedMember()
+                                .getUsername()
+        );
+
+    /*
+        SEND MAIL
+     */
+        MimeMessage message =
+                javaMailSender.createMimeMessage();
+
+        MimeMessageHelper helper =
+                new MimeMessageHelper(
+                        message,
+                        true
+                );
+
+        helper.setTo(
+                savedTicket.getCustomerMail()
+        );
+
+        helper.setSubject(
+                "Re: ["
+                        + savedTicket.getTicketNumber()
+                        + "] "
+                        + savedTicket.getSubject()
+        );
+
+        String html = """
+        <h3>Ticket Assigned Successfully</h3>
+
+        <p>
+        <b>Ticket Number:</b> %s
+        </p>
+
+        <p>
+        <b>Status:</b> ASSIGNED
+        </p>
+
+        <p>
+        <b>Assigned Member:</b> %s
+        </p>
+        """
+                .formatted(
+                        savedTicket.getTicketNumber(),
+                        assignedUser.getUsername()
+                );
+
+        helper.setText(html, true);
+
+        javaMailSender.send(message);
+
+        return Map.of(
+                "message",
+                "Ticket assigned successfully"
+        );
+    }
 
 
 

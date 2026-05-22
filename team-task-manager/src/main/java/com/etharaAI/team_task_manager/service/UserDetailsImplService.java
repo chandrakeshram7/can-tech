@@ -2,6 +2,7 @@ package com.etharaAI.team_task_manager.service;
 
 import com.etharaAI.team_task_manager.dto.UpdateRequestDTO;
 import com.etharaAI.team_task_manager.dto.UserDTO;
+import com.etharaAI.team_task_manager.dto.UserDropdownDTO;
 import com.etharaAI.team_task_manager.entity.Project;
 import com.etharaAI.team_task_manager.entity.Ticket;
 import com.etharaAI.team_task_manager.entity.Users;
@@ -102,15 +103,11 @@ public class UserDetailsImplService implements UserDetailsService {
         return Map.of("user-deletion", "success");
     }
 
-    public List<UserDTO> getAllUsers(){
-        Users loggedUser = (Users)SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if(!loggedUser.getRole().name().equals("MANAGER") && !loggedUser.getRole().name().equals("ADMIN")){
-            throw new AccessDeniedException2("Cannot access this url");
-        }
+    public List<UserDropdownDTO> getAllUsers(){
         return usersRepository.findAll()
                 .stream()
-                .map(user -> modelMapper.map(user, UserDTO.class))
-                .collect(Collectors.toList());
+                .map(users ->  new UserDropdownDTO(users.getId(), users.getUsername()))
+                .toList();
     }
 
     private boolean isOwner(Users user){

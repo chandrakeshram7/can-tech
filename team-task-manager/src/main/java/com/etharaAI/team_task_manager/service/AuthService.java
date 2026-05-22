@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -70,11 +71,31 @@ public class AuthService {
 
         sessionService.createNewSession(user, refreshToken);
 
-        Cookie cookie = new Cookie("refresh-token", refreshToken);
+        ResponseCookie cookie =
+                ResponseCookie.from(
+                                "refresh-token",
+                                refreshToken
+                        )
+                        .httpOnly(true)
 
-        cookie.setHttpOnly(true);
+                        // IMPORTANT
+                        .secure(false)
 
-        response.addCookie(cookie);
+                        // VERY IMPORTANT
+                        .sameSite("Lax")
+
+                        .path("/")
+
+                        .maxAge(
+                                7 * 24 * 60 * 60
+                        )
+
+                        .build();
+
+        response.addHeader(
+                "Set-Cookie",
+                cookie.toString()
+        );
 
         return new LoginResponseDTO(accessToken, refreshToken);
     }

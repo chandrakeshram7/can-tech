@@ -4,5 +4,5 @@ public enum TicketStatus {
     RE_OPENED,
     ASSIGNED,
     OPEN,
-    RESOLVED
+    RESOLVED,
 }

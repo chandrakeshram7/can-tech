@@ -21,4 +21,5 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     List<Ticket> findByTicketStatus(TicketStatus ticketStatus);
 
+    List<Ticket> findAllByOrderByCreatedAtDesc();
 }

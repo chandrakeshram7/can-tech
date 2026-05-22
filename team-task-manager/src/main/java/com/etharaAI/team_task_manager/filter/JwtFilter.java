@@ -27,36 +27,95 @@ public class JwtFilter extends OncePerRequestFilter {
     private final HandlerExceptionResolver handlerExceptionResolver;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        try {
-            String requestHeader = request.getHeader("Authorization");
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
+        String path = request.getServletPath();
 
-            if (requestHeader == null || !requestHeader.startsWith("Bearer ")) {
+        if (path.startsWith("/auth/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+
+        try {
+
+            // IMPORTANT
+            String mypath = request.getServletPath();
+
+            // SKIP AUTH ROUTES
+            if (mypath.startsWith("/auth/")) {
                 filterChain.doFilter(request, response);
                 return;
             }
 
-            String token = requestHeader.split("Bearer ")[1];
+            String requestHeader =
+                    request.getHeader("Authorization");
 
-            Long userId = jwtUtils.getIdFromToken(token);
+            if (
+                    requestHeader == null ||
+                            !requestHeader.startsWith("Bearer ")
+            ) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
-            if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                Users user = usersRepository.findById(userId).orElse(null);
+            String token =
+                    requestHeader.substring(7);
+
+            Long userId =
+                    jwtUtils.getIdFromToken(token);
+
+            if (
+                    userId != null &&
+                            SecurityContextHolder
+                                    .getContext()
+                                    .getAuthentication() == null
+            ) {
+
+                Users user =
+                        usersRepository
+                                .findById(userId)
+                                .orElse(null);
+
                 if (user == null) {
-                    throw new UsernameNotFoundException("User with id " + userId + " not found");
+
+                    throw new UsernameNotFoundException(
+                            "User with id " +
+                                    userId +
+                                    " not found"
+                    );
                 }
 
-                UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
-                        user, null, user.getAuthorities()
-                );
-                usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-            }
-            filterChain.doFilter(request, response);
-        }
-        catch (Exception e){
-            handlerExceptionResolver.resolveException(request, response, null, e);
-        }
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(
+                                user,
+                                null,
+                                user.getAuthorities()
+                        );
 
+                authToken.setDetails(
+                        new WebAuthenticationDetailsSource()
+                                .buildDetails(request)
+                );
+
+                SecurityContextHolder
+                        .getContext()
+                        .setAuthentication(authToken);
+            }
+
+            filterChain.doFilter(request, response);
+
+        } catch (Exception e) {
+
+            handlerExceptionResolver.resolveException(
+                    request,
+                    response,
+                    null,
+                    e
+            );
+        }
     }
 }

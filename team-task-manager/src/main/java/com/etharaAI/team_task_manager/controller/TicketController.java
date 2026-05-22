@@ -22,9 +22,9 @@ public class TicketController {
 
     private final TicketMailService ticketMailService;
 
-    @GetMapping("/get/{ticketNumber}")
+    @GetMapping("/get/ticket/{ticketNumber}")
     public ResponseEntity<APIResponse<TicketDTO>> getTicketByTicketNumber(@PathVariable  String ticketNumber){
-        return new ResponseEntity<>(new APIResponse<>(ticketMailService.getTicketInfo(ticketNumber)), HttpStatus.FOUND);
+        return new ResponseEntity<>(new APIResponse<>(ticketMailService.getTicketInfo(ticketNumber)), HttpStatus.OK);
     }
 
     @PutMapping("/assign")
@@ -37,7 +37,7 @@ public class TicketController {
         return new ResponseEntity<>(new APIResponse<>(ticketMailService.resolveTicket(ticketResolutionDTO)),HttpStatus.OK);
     }
 
-    @GetMapping("/get/{projectId}")
+    @GetMapping("/get/project/{projectId}")
     public ResponseEntity<APIResponse<List<TicketDTO>>> getTicketsFromProject(@PathVariable Long projectId){
         return ResponseEntity.ok(new APIResponse<>(ticketMailService.getTicketWithProject(projectId)));
     }
@@ -52,6 +52,17 @@ public class TicketController {
         return ResponseEntity.ok(new APIResponse<>(ticketMailService.getTicketByAssignedMember(email)));
     }
 
+    @GetMapping("/all")
+    public ResponseEntity<
+            APIResponse<List<TicketDTO>>
+            > getAllTickets(){
 
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        ticketMailService
+                                .getAllTickets()
+                )
+        );
+    }
 
 }
