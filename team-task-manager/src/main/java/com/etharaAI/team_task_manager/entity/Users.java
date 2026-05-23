@@ -49,6 +49,10 @@ public class Users implements UserDetails {
     private LocalDateTime createdAt;
 
 
+    @ManyToOne
+    @JoinColumn(name = "queue_id")
+    private SupportQueue queue;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_"+role.name()));

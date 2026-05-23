@@ -94,6 +94,12 @@ public class SecurityFilterChainConfig {
                                 "MANAGER",
                                 "ADMIN"
                         )
+                        .requestMatchers("/queues/**")
+                        .hasAnyRole(
+                                "MEMBER",
+                                "MANAGER",
+                                "ADMIN"
+                        )
 
                         // ADD TICKET APIs
                         .requestMatchers("/tickets/**")

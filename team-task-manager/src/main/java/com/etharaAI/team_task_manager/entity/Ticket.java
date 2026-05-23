@@ -1,6 +1,7 @@
 package com.etharaAI.team_task_manager.entity;
 
 import com.etharaAI.team_task_manager.enums.TicketStatus;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -44,6 +45,11 @@ public class Ticket {
     @ManyToOne()
     @JoinColumn(name = "users_id")
     private Users assignedMember;
+
+    @ManyToOne
+    @JoinColumn(name = "queue_id")
+    @JsonBackReference
+    private SupportQueue queue;
 
     private String resolution;
 
