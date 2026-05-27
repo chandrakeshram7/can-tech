@@ -24,7 +24,7 @@ public class WebConfig {
         config.setAllowedOrigins(
                 List.of(
                         "http://localhost:3000",
-                        "http://192.168.1.103:3000"
+                        "http://192.168.1.105:3000"
                 )
         );
 

@@ -108,6 +108,9 @@ public class SecurityFilterChainConfig {
                                 "MANAGER",
                                 "ADMIN"
                         )
+                        .requestMatchers("/ws/**").permitAll()
+
+                        .requestMatchers("/chat/**").authenticated()
 
                         .anyRequest()
                         .authenticated()
@@ -132,7 +135,7 @@ public class SecurityFilterChainConfig {
                 new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://192.168.1.103:3000")
+                List.of("http://192.168.1.105:3000")
         );
 
         configuration.setAllowedMethods(
