@@ -51,6 +51,9 @@ public class Ticket {
     @JsonBackReference
     private SupportQueue queue;
 
+    @OneToMany(mappedBy = "ticket", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<TicketAttachment> attachments = new java.util.ArrayList<>();
+
     private String resolution;
 
     private LocalDateTime resolvedAt;

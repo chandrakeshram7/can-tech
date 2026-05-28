@@ -30,6 +30,7 @@ public class EmailReaderService {
     private final TicketMailService ticketMailService;
     private final TicketRepository ticketRepository;
     private final TicketConversationRepository ticketConversationRepository;
+    private final EmailAttachmentParser emailAttachmentParser; // ✅ FIXED: Inject your attachment parser instance
 
     @Value("${spring.mail.username}")
     private String username;
@@ -48,27 +49,23 @@ public class EmailReaderService {
     }
 
     @Scheduled(fixedDelay = 30000)
-    @Transactional // Ensures transactional safety across internal helper methods
+    @Transactional
     public void readEmails() {
         try {
             Session session = Session.getInstance(getImapProperties());
             Store store = session.getStore("imaps");
             store.connect("imap.gmail.com", username, password);
 
-            // 1. PROCESS INCOMING MAILS (BOTH READ AND UNREAD)
             Folder inbox = store.getFolder("INBOX");
             inbox.open(Folder.READ_WRITE);
 
-            // FIX: Grab all messages in the inbox instead of filtering out SEEN (read) ones
             int totalMessagesCount = inbox.getMessageCount();
             log.info("TOTAL MAIL COUNT IN INBOX: {}", totalMessagesCount);
 
             if (totalMessagesCount > 0) {
-                // Fetch the last 100 messages from the folder (handles both read and unread)
                 int start = Math.max(1, totalMessagesCount - 99);
                 Message[] messages = inbox.getMessages(start, totalMessagesCount);
 
-                // Bulk fetch headers for these 100 messages to maintain speed optimizations
                 FetchProfile fp = new FetchProfile();
                 fp.add(FetchProfile.Item.ENVELOPE);
                 fp.add(FetchProfile.Item.FLAGS);
@@ -78,17 +75,12 @@ public class EmailReaderService {
                 for (Message msg : messages) {
                     MimeMessage mimeMessage = (MimeMessage) msg;
                     processMessage(mimeMessage);
-
-                    // You can keep or remove this line depending on whether you want
-                    // unread items to become marked as read automatically.
                     mimeMessage.setFlag(Flags.Flag.SEEN, true);
                 }
             }
             inbox.close(false);
 
-            // 2. PROCESS SENT MAILS
             readSentEmails(store);
-
             store.close();
         } catch (Exception e) {
             log.error("Error during email polling execution", e);
@@ -99,7 +91,6 @@ public class EmailReaderService {
         try {
             String messageId = mimeMessage.getMessageID();
 
-            // Safe fallback guard: your exist check handles already processed messages seamlessly
             if (ticketConversationRepository.existsByMessageId(messageId)) {
                 return;
             }
@@ -112,10 +103,12 @@ public class EmailReaderService {
             Optional<Ticket> existingTicket = findExistingTicket(subject, inReplyTo);
 
             if (existingTicket.isPresent()) {
-                appendConversation(existingTicket.get(), sender, body, messageId, inReplyTo);
+                // ✅ FIXED: Pass mimeMessage down so attachments can be pulled out on replies
+                appendConversation(existingTicket.get(), sender, body, messageId, inReplyTo, mimeMessage);
                 log.info("EXISTING TICKET UPDATED FOR MSG ID: {}", messageId);
             } else {
-                createNewTicket(subject, sender, body, messageId);
+                // ✅ FIXED: Pass mimeMessage down so attachments can be pulled out on creation
+                createNewTicket(subject, sender, body, messageId, mimeMessage);
                 log.info("NEW TICKET CREATED FOR MSG ID: {}", messageId);
             }
         } catch (Exception ex) {
@@ -123,7 +116,8 @@ public class EmailReaderService {
         }
     }
 
-    protected void createNewTicket(String subject, String sender, String body, String messageId) throws MessagingException {
+    // ✅ FIXED: Method now intercepts and handles the multi-part attachments for new tickets
+    protected void createNewTicket(String subject, String sender, String body, String messageId, MimeMessage rawMail) throws Exception {
         Ticket ticket = new Ticket();
         String ticketNumber = "TKT-" + System.currentTimeMillis();
 
@@ -135,10 +129,13 @@ public class EmailReaderService {
         ticket.setLastMessageId(messageId);
         ticket.setCreatedAt(LocalDateTime.now());
 
-        ticketRepository.save(ticket);
-        saveConversation(ticket, sender, body, messageId, null, "INCOMING");
+        Ticket savedTicket = ticketRepository.save(ticket);
+        TicketConversation conversation = saveConversation(savedTicket, sender, body, messageId, null, "INBOUND");
 
-        sendAsyncAcknowledgement(ticket, messageId);
+        // ✅ AUTOMATICALLY PERSIST ATTACHMENTS FOR NEW INCOMING TICKETS
+        emailAttachmentParser.parseAndSaveAttachments(rawMail, savedTicket, conversation);
+
+        sendAsyncAcknowledgement(savedTicket, messageId);
     }
 
     @Async
@@ -150,14 +147,20 @@ public class EmailReaderService {
         }
     }
 
-    protected void appendConversation(Ticket ticket, String sender, String body, String messageId, String inReplyTo) {
-        saveConversation(ticket, sender, body, messageId, inReplyTo, "INCOMING");
+    // ✅ FIXED: Method now captures multi-part data maps for email replies threads
+    protected void appendConversation(Ticket ticket, String sender, String body, String messageId, String inReplyTo, MimeMessage rawMail) throws Exception {
+        TicketConversation conversation = saveConversation(ticket, sender, body, messageId, inReplyTo, "INBOUND");
+
+        // ✅ AUTOMATICALLY PERSIST ATTACHMENTS FOR CONVERSATION TIMELINE REPLIES
+        emailAttachmentParser.parseAndSaveAttachments(rawMail, ticket, conversation);
+
         ticket.setLastMessageId(messageId);
         ticket.setTicketStatus(TicketStatus.RE_OPENED);
         ticketRepository.save(ticket);
     }
 
-    private void saveConversation(Ticket ticket, String sender, String body, String messageId, String inReplyTo, String direction) {
+    // ✅ FIXED: Uncommented and activated direction parsing to fix layout orientation on your UI history table
+    private TicketConversation saveConversation(Ticket ticket, String sender, String body, String messageId, String inReplyTo, String direction) {
         TicketConversation conversation = new TicketConversation();
         conversation.setTicketNumber(ticket.getTicketNumber());
         conversation.setSender(sender);
@@ -165,11 +168,9 @@ public class EmailReaderService {
         conversation.setMessageId(messageId);
         conversation.setInReplyTo(inReplyTo);
         conversation.setCreatedAt(LocalDateTime.now());
+        conversation.setDirection(direction); // ✅ Active and working now
 
-        // Ensure mapping direction variable matches your entity structure
-        // conversation.setDirection(direction);
-
-        ticketConversationRepository.save(conversation);
+        return ticketConversationRepository.save(conversation);
     }
 
     private void readSentEmails(Store store) {
@@ -216,6 +217,7 @@ public class EmailReaderService {
                 String body = extractText(mimeMessage);
                 Ticket ticket = existingTicket.get();
 
+                // ✅ FIXED: Pass OUTGOING direction string token properly
                 saveConversation(ticket, username, body, messageId, inReplyTo, "OUTGOING");
                 ticket.setLastMessageId(messageId);
                 ticketRepository.save(ticket);
@@ -260,6 +262,12 @@ public class EmailReaderService {
             Multipart multipart = (Multipart) part.getContent();
             for (int i = 0; i < multipart.getCount(); i++) {
                 BodyPart bodyPart = multipart.getBodyPart(i);
+
+                // ✅ CRITICAL BUG SHIELD: Do not attempt to process attachments as text body content!
+                if (Part.ATTACHMENT.equalsIgnoreCase(bodyPart.getDisposition())) {
+                    continue;
+                }
+
                 String text = extractText(bodyPart);
                 if (text != null && !text.isBlank()) {
                     return text;

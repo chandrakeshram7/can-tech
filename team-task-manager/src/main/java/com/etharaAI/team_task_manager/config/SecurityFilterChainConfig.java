@@ -78,7 +78,8 @@ public class SecurityFilterChainConfig {
                         .requestMatchers("/projects/**")
                         .hasAnyRole(
                                 "ADMIN",
-                                "MANAGER"
+                                "MANAGER",
+                                "MEMBER"
                         )
 
                         .requestMatchers("/projects/get/**")
@@ -87,6 +88,8 @@ public class SecurityFilterChainConfig {
                                 "MANAGER",
                                 "ADMIN"
                         )
+                        .requestMatchers("/attachments/**")
+                        .hasAnyRole("MEMBER", "MANAGER", "ADMIN")
 
                         .requestMatchers("/mail/**")
                         .hasAnyRole(
